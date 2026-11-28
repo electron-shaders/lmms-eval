@@ -126,9 +126,15 @@ class M3AgentModel(AsyncOpenAIChat):
         _, doc_to_messages, generation_kwargs, doc_id, task, split = request.args
         doc = self.task_dict[task][split][doc_id]
         video_path, question = _request_content(doc_to_messages(doc))
-        if video_path:
-            video_path = str(Path(video_path).expanduser().resolve())
-        memory = self._memory_inputs(doc, video_path)
+        if task == "m3_bench_robot":
+            from lmms_eval.tasks.m3_bench_robot.utils import resolve_m3agent_source
+
+            memory = self._memory_inputs(doc, video_path)
+            video_path, memory = await asyncio.to_thread(resolve_m3agent_source, doc, self.graph_dir, memory)
+        else:
+            if video_path:
+                video_path = str(Path(video_path).expanduser().resolve())
+            memory = self._memory_inputs(doc, video_path)
         if not video_path and not memory.get("mem_path"):
             raise ValueError("M3-Agent needs a video message or a memory graph path")
         # Use the task's complete prompt, including choices, subtitles and answer

@@ -1,0 +1,28 @@
+task: m3_bench_robot
+dataset_path: text
+dataset_kwargs:
+  data_files:
+    test: !function annotations.ANNOTATION_PATH
+  sample_by: document
+process_docs: !function utils.process_docs
+test_split: test
+output_type: generate_until
+doc_to_text: question
+doc_to_target: answer
+doc_to_visual: !function utils.doc_to_visual
+lmms_eval_specific_kwargs:
+  default: {}
+  m3agent: &m3agent
+    use_memory_graph: true
+  m3_agent: *m3agent
+  m3-agent: *m3agent
+generation_kwargs:
+  max_new_tokens: 1024
+  until: []
+process_results: !function utils.process_results
+metric_list:
+  - metric: judge_accuracy
+    aggregation: mean
+    higher_is_better: true
+metadata:
+  version: 1
