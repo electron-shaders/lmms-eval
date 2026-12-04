@@ -153,13 +153,30 @@ class M3AgentModel(AsyncOpenAIChat):
             answer = ""
         return answer, idx, None
 
+    def _run_async(self, coroutine):
+        async def run_and_close():
+            # Each generation batch has its own loop and needs its own pool.
+            if self.client.is_closed():
+                self.client = self._create_client()
+            try:
+                return await coroutine
+            finally:
+                # Close keep-alive connections on their owning loop, before
+                # asyncio.run destroys it, including on failure/cancellation.
+                await self.client.close()
+
+        return super()._run_async(run_and_close())
+
     def clean(self):
         if hasattr(self, "adapter"):
             self.adapter.close()
-        try:
-            loop = asyncio.get_running_loop()
-        except RuntimeError:
-            asyncio.run(self.client.close())
-        else:
-            loop.create_task(self.client.close())
+        # Generation already closed its client. Only an unused client (e.g.
+        # when all responses came from the eval cache) needs closing here.
+        if not self.client.is_closed():
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                asyncio.run(self.client.close())
+            else:
+                loop.create_task(self.client.close())
         super().clean()

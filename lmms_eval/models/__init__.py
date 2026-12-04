@@ -151,7 +151,6 @@ AVAILABLE_CHAT_TEMPLATE_MODELS = {
     "llava_onevision2": "Llava_OneVision2",
     "vgent": "VgentModel",
     "dvd": "DVDModel",
-    "videorag": "VideoRAGModel",
     "vanilla_rag": "VanillaRAGModel",
     "m3agent": "M3AgentModel",
     "playback": "PlaybackModel",
@@ -166,7 +165,6 @@ MODEL_ALIASES: dict[str, tuple[str, ...]] = {
     "litellm": ("litellm_chat", "litellm_compatible"),
     "vgent": ("vgent_vllm", "vgent_model"),
     "dvd": ("deep_video_discovery",),
-    "videorag": ("video_rag", "videorag_model"),
     "m3agent": ("m3_agent", "m3-agent"),
     "playback": ("playback_rqvae", "playback_ablation"),
 }
