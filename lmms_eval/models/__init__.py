@@ -6,9 +6,8 @@ import sys
 import warnings
 from typing import Literal
 
-from loguru import logger
-
 from lmms_eval.models.registry_v2 import ModelManifest, ModelRegistryV2
+from loguru import logger
 
 logger.remove()
 log_format = "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | " "<level>{level: <8}</level> | " "<cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - " "<level>{message}</level>"
@@ -153,6 +152,7 @@ AVAILABLE_CHAT_TEMPLATE_MODELS = {
     "dvd": "DVDModel",
     "vanilla_rag": "VanillaRAGModel",
     "m3agent": "M3AgentModel",
+    "worldmm": "WorldMMModel",
     "playback": "PlaybackModel",
 }
 

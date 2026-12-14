@@ -38,14 +38,12 @@ def qwen_sampling_params(model, *, enable_thinking=True):
     if not (is_qwen35(model) or qwen38_27b):
         return {}
     thinking = thinking_enabled(enable_thinking)
-    if qwen38_27b and not thinking:
-        return {}
     return {
         "temperature": 1.0 if thinking else 0.7,
         "top_p": 0.95 if thinking else 0.8,
         "top_k": 20,
         "min_p": 0.0,
-        "presence_penalty": 0.0 if qwen38_27b else 1.5,
+        "presence_penalty": 0.0 if qwen38_27b and thinking else 1.5,
         "repetition_penalty": 1.0,
     }
 
@@ -57,8 +55,6 @@ def qwen_generation_kwargs(model, generation, *, enable_thinking=True):
     template = result.get("extra_body", {}).get("chat_template_kwargs", {})
     thinking = thinking_enabled(template.get("enable_thinking", result.get("enable_thinking", enable_thinking)))
     preset = qwen_sampling_params(model, enable_thinking=thinking)
-    if not preset:
-        return result
     result.pop("enable_thinking", None)
     extra = result.setdefault("extra_body", {})
     template = extra.setdefault("chat_template_kwargs", {})
