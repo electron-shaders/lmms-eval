@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
@@ -113,9 +114,9 @@ class ChatMessages(BaseModel):
                         # Forward the video as a URL so the server can decode it (e.g., vLLM's
                         # media_io_kwargs). Local paths are normalized to file:// so absolute-time
                         # frame indexing is preserved instead of being lost in client-side decoding.
-                        url = content.url
+                        url = os.fspath(content.url)
                         if not url.startswith(("http://", "https://", "file://", "data:")):
-                            url = f"file://{os.path.abspath(url)}"
+                            url = Path(url).expanduser().absolute().as_uri()
                         openai_message["content"].append({"type": "video_url", "video_url": {"url": url}})
                         continue
                     if fetch_video is None:

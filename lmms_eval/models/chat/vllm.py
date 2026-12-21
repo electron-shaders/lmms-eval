@@ -8,6 +8,7 @@ from tqdm import tqdm
 from lmms_eval.api.instance import GenerationResult, Instance
 from lmms_eval.api.registry import register_model
 from lmms_eval.imports import optional_import
+from lmms_eval.models.model_utils.concurrency_control import parse_bool
 from lmms_eval.models.model_utils.gen_metrics import log_metrics
 from lmms_eval.models.model_utils.vllm_chat import chat_with_template_groups
 from lmms_eval.models.model_utils.vllm_usage import VLLMUsageRecorder
@@ -39,6 +40,7 @@ class VLLM(VLLMSimple):
         fps: Optional[int] = None,
         nframes: Optional[int] = 32,
         max_new_tokens: int = 4096,
+        pass_video_url: bool = False,
         **kwargs,
     ):
         super().__init__(
@@ -57,6 +59,7 @@ class VLLM(VLLMSimple):
         self.fps = fps
         self.max_pixels = max_pixels
         self.nframes = nframes
+        self.pass_video_url = parse_bool(pass_video_url)
         self._usage_recorder = VLLMUsageRecorder(self.client, reasoning_parser=kwargs.get("reasoning_parser"))
 
     def make_one_request(self, request: Instance) -> Tuple[list[dict], dict]:
@@ -66,7 +69,6 @@ class VLLM(VLLMSimple):
         """
         ctx, doc_to_messages, gen_kwargs, doc_id, task, split = request.arguments
         raw_messages = doc_to_messages(self.task_dict[task][split][doc_id])
-        chat_messages = ChatMessages(messages=raw_messages)
         # Copy to avoid side-effects across threads
         _gen = dict(gen_kwargs or {})
         _gen["max_new_tokens"] = self._select_max_new_tokens(_gen.get("max_new_tokens"))
@@ -74,17 +76,7 @@ class VLLM(VLLMSimple):
         _gen.setdefault("top_p", 0.95)
         params = self._build_sampling_params_dict(_gen)
 
-        video_kwargs = {
-            "max_pixels": self.max_pixels,
-            "min_pixels": self.min_image_pixels,
-            "max_frames": self.max_frame_num,
-        }
-        if self.fps is not None:
-            video_kwargs["fps"] = self.fps
-        else:
-            video_kwargs["nframes"] = self.nframes
-        messages = chat_messages.to_openai_messages(video_kwargs=video_kwargs)
-        return messages, params
+        return self._to_openai_messages(raw_messages), params
 
     def generate_until(self, requests) -> List[GenerationResult]:
         res = []
@@ -155,6 +147,9 @@ class VLLM(VLLMSimple):
 
     def _to_openai_messages(self, raw_messages: list[dict]) -> list[dict]:
         chat_messages = ChatMessages(messages=raw_messages)
+        if self.pass_video_url:
+            return chat_messages.to_openai_messages(pass_video_url=True)
+
         video_kwargs = {
             "max_pixels": self.max_pixels,
             "min_pixels": self.min_image_pixels,
