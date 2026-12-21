@@ -1,4 +1,4 @@
-"""VLM-driven Playback tool use with frozen, direct-path RQ-VAE retrieval."""
+"""VLM-driven Playback tool use with frozen vector or OPQ retrieval."""
 
 from __future__ import annotations
 
@@ -341,7 +341,7 @@ class PlaybackModel(AsyncOpenAIChat):
             remember_info(result)
             if name == "index_status" and result.get("state") == "complete":
                 state["indexed"] = True
-                state["memory_mode"] = result.get("memory_mode", "direct")
+                state["memory_mode"] = result.get("memory_mode", "vector")
             return result, []
         if name == "index_video":
             async with asyncio.timeout(self.index_timeout):
@@ -350,7 +350,7 @@ class PlaybackModel(AsyncOpenAIChat):
             if status["state"] != "complete":
                 raise PlaybackToolError(f"Video {video!r} indexing did not complete: {status}. Check index_status; retry index_video after a failure, or use clip with the source path to inspect available media.")
             state["indexed"] = True
-            state["memory_mode"] = status.get("memory_mode", "direct")
+            state["memory_mode"] = status.get("memory_mode", "vector")
             remember_info(status)
             return status, []
         if name in ("retrieve_video", CHAIN_TOOL):
@@ -724,7 +724,7 @@ class PlaybackModel(AsyncOpenAIChat):
                         messages.append({"role": "user", "content": repair})
                     if not calls:
                         self._playback_workloads[idx] = {
-                            "selection_mode": "playback_mixlora" if state.get("memory_mode") == "mixlora" else "playback_rqvae",
+                            "selection_mode": "playback_rqvae",
                             "memory_mode": state.get("memory_mode"),
                             "force_index": self.force_index,
                             "entity_chain_enabled": getattr(self, "entity_chain", True),
